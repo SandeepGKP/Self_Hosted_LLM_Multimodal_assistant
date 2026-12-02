@@ -70,8 +70,8 @@ A **100% open-source, self-hosted** LLM inference, hybrid RAG, and multi-agent r
 ### 1. Local / Docker Compose
 ```bash
 cp .env.example .env
-# In frontend set VITE_BACKEND_URL to http://localhost:8000  for local run
-# In backend set DATABASE_URL = "sqlite:///./local.db" for local run
+# In frontend set VITE_BACKEND_URL to http://localhost:8000  for local setup
+# In backend set DATABASE_URL = "sqlite:///./local.db" for local setup
 
 # Standard / Windows Docker Desktop:
 docker compose up -d --build
