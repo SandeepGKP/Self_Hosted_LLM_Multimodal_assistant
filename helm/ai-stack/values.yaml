@@ -1,0 +1,50 @@
+namespaces:
+  inference: ai-inference
+  agents: ai-agents
+  data: ai-data
+
+storage:
+  className: longhorn
+  ollamaSize: 100Gi
+  chromaSize: 30Gi
+  faissSize: 20Gi
+
+gpuNode:
+  selector:
+    accelerator: nvidia-gpu
+  tolerationKey: nvidia.com/gpu
+  gpuLimit: 1
+
+cpuNode:
+  selector:
+    workload-type: cpu-worker
+
+ollama:
+  image: ollama/ollama:latest
+  defaultModel: qwen3:8b-q4_K_M
+  embeddingModel: bge-m3
+  numParallel: "2"
+
+backend:
+  image: sybyl/research-rag-backend:latest
+  replicas: 2
+  port: 5000
+  ragFramework: langchain
+  vectorStoreBackend: dual
+
+chromadb:
+  image: chromadb/chroma:0.5.23
+
+searxng:
+  image: searxng/searxng:latest
+
+librechat:
+  image: ghcr.io/danny-avila/librechat:latest
+  port: 3080
+
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    api: api.ai.local
+    chat: chat.ai.local

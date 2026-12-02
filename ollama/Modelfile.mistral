@@ -1,0 +1,9 @@
+FROM mistral:7b-instruct-q4_K_M
+
+PARAMETER num_ctx 8192
+PARAMETER num_batch 512
+PARAMETER num_gpu 99
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+
+SYSTEM """You are a concise open-source enterprise AI assistant. Always cite document pages or web sources provided in context."""

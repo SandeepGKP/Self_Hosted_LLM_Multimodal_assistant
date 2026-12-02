@@ -1,0 +1,25 @@
+use_default_settings: true
+
+server:
+  secret_key: "change-me-in-production-searxng-secret"
+  limiter: false
+  image_proxy: true
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+engines:
+  - name: duckduckgo
+    engine: duckduckgo
+    disabled: false
+  - name: wikipedia
+    engine: wikipedia
+    disabled: false
+  - name: arxiv
+    engine: arxiv
+    disabled: false

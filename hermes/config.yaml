@@ -1,0 +1,33 @@
+# Nous Research Hermes Agent (nousresearch/hermes-agent) Configuration
+# Runs on CPU worker nodes and connects to Ollama / LiteLLM via OpenAI-compatible API.
+
+model:
+  provider: openai-compatible
+  base_url: http://litellm:4000/v1
+  api_key: ${LITELLM_MASTER_KEY:-sk-local-oss-gateway}
+  model_name: qwen3-8b
+  fallback_model: mistral-7b
+  temperature: 0.2
+  max_tokens: 2048
+
+runtime:
+  deployment_target: cpu-worker
+  max_steps: 8
+  tool_timeout_seconds: 30
+  enable_trace_logging: true
+
+tools:
+  - name: research_rag_ask
+    description: Query hybrid ChromaDB/FAISS + BM25 document store and SearXNG
+    endpoint: http://backend:5000/api/rag/ask/
+    method: POST
+
+  - name: research_agent_graph
+    description: Run multi-step LangGraph planner/retriever/verifier pipeline
+    endpoint: http://backend:5000/api/agents/run/
+    method: POST
+
+  - name: searxng_web_search
+    description: Search live web sources via self-hosted SearXNG
+    endpoint: http://searxng:8080/search
+    method: GET

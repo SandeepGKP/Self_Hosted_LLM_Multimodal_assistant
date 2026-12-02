@@ -1,0 +1,11 @@
+FROM qwen3:8b-q4_K_M
+
+# Tuned for on-premise GPU RAG + multi-step tool-calling
+PARAMETER num_ctx 8192
+PARAMETER num_batch 512
+PARAMETER num_gpu 99
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.08
+
+SYSTEM """You are a grounded enterprise research assistant. Rely strictly on retrieved document evidence and SearXNG web citations. Never fabricate facts."""

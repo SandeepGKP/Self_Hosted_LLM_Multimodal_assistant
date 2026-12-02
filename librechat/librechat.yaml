@@ -1,0 +1,29 @@
+# LibreChat (MIT) Production Front-End Configuration
+# Connects exclusively to self-hosted open-source endpoints (no proprietary APIs).
+version: 1.2.1
+cache: true
+
+webSearch:
+  searxngInstanceUrl: "http://searxng:8080"
+
+endpoints:
+  custom:
+    - name: "Research-RAG-Agent"
+      apiKey: "local-open-source"
+      baseURL: "http://backend:5000/v1"
+      models:
+        default: ["research-rag-agent", "qwen3:8b-q4_K_M", "mistral:7b-instruct-q4_K_M"]
+        fetch: true
+      titleConvo: true
+      titleModel: "research-rag-agent"
+      summarize: false
+      dropParams: ["user"]
+
+    - name: "Sybyl-Ollama-LiteLLM"
+      apiKey: "${LITELLM_MASTER_KEY:-sk-local-oss-gateway}"
+      baseURL: "http://litellm:4000/v1"
+      models:
+        default: ["qwen3-8b", "mistral-7b", "llama3.1-8b-q8"]
+        fetch: true
+      titleConvo: true
+      titleModel: "qwen3-8b"

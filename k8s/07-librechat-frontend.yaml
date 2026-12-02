@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librechat
+  namespace: ai-agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: librechat
+  template:
+    metadata:
+      labels:
+        app: librechat
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: librechat
+          image: ghcr.io/danny-avila/librechat:latest
+          ports:
+            - containerPort: 3080
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "3080"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: librechat
+  namespace: ai-agents
+spec:
+  selector:
+    app: librechat
+  ports:
+    - port: 3080
+      targetPort: 3080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: research-frontend
+  namespace: ai-agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: research-frontend
+  template:
+    metadata:
+      labels:
+        app: research-frontend
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: research-frontend
+          image: sybyl/research-frontend:latest
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: research-frontend
+  namespace: ai-agents
+spec:
+  selector:
+    app: research-frontend
+  ports:
+    - port: 80
+      targetPort: 80

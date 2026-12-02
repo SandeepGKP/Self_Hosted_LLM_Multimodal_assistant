@@ -1,0 +1,23 @@
+[
+  {
+    "id": "fintech-kyc-1",
+    "domain": "fintech",
+    "document": "Under East African mobile-money Tier 2 KYC rules, daily transaction limits are capped at KES 150,000 and require verified national ID matching against the central registry.",
+    "question": "What is the daily transaction limit for Tier 2 KYC mobile money accounts?",
+    "expected_keywords": ["KES 150,000", "Tier 2", "national ID"]
+  },
+  {
+    "id": "legal-dpa-2",
+    "domain": "legal",
+    "document": "The Kenya Data Protection Act (2019) mandates that cross-border transfers of sensitive personal data require proof of adequate data protection safeguards or explicit consent from the data subject.",
+    "question": "What does the Kenya Data Protection Act 2019 require for cross-border transfers of sensitive personal data?",
+    "expected_keywords": ["adequate", "safeguards", "explicit consent"]
+  },
+  {
+    "id": "saas-sla-3",
+    "domain": "enterprise_saas",
+    "document": "On-premise GPU inference clusters running Ollama with GGUF Q4_K_M models target 99.9% API availability, p95 TTFT under 450 ms, and Longhorn replicated storage for vector collections.",
+    "question": "What p95 TTFT latency and storage backend are targeted for on-premise GPU clusters?",
+    "expected_keywords": ["450 ms", "Longhorn", "Q4_K_M"]
+  }
+]

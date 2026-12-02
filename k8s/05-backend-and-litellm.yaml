@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-backend
+  namespace: ai-agents
+  labels:
+    app: rag-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: rag-backend
+  template:
+    metadata:
+      labels:
+        app: rag-backend
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: rag-backend
+          image: sybyl/research-rag-backend:latest
+          ports:
+            - containerPort: 5000
+          env:
+            - name: LLM_BACKEND
+              value: "ollama"
+            - name: OLLAMA_BASE_URL
+              value: "http://ollama.ai-inference.svc.cluster.local:11434"
+            - name: LITELLM_BASE_URL
+              value: "http://litellm.ai-inference.svc.cluster.local:4000"
+            - name: CHROMA_HOST
+              value: "chromadb.ai-data.svc.cluster.local"
+            - name: CHROMA_PORT
+              value: "8000"
+            - name: SEARXNG_URL
+              value: "http://searxng.ai-data.svc.cluster.local:8080"
+            - name: DATABASE_URL
+              value: "postgresql+psycopg2://sybyl:sybyl_local_pg@postgres.ai-data.svc.cluster.local:5432/research_assistant"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: faiss-storage
+              mountPath: /app/data/faiss
+      volumes:
+        - name: faiss-storage
+          persistentVolumeClaim:
+            claimName: faiss-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-backend
+  namespace: ai-agents
+spec:
+  selector:
+    app: rag-backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm
+  namespace: ai-inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: litellm
+  template:
+    metadata:
+      labels:
+        app: litellm
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: litellm
+          image: ghcr.io/berriai/litellm:main-latest
+          args: ["--port", "4000"]
+          ports:
+            - containerPort: 4000
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm
+  namespace: ai-inference
+spec:
+  selector:
+    app: litellm
+  ports:
+    - port: 4000
+      targetPort: 4000

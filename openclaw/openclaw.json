@@ -1,0 +1,22 @@
+{
+  "agent": {
+    "name": "openclaw-research-agent",
+    "provider": "openai-compatible",
+    "baseUrl": "http://litellm:4000/v1",
+    "apiKey": "${LITELLM_MASTER_KEY:-sk-local-oss-gateway}",
+    "model": "qwen3-8b",
+    "contextWindow": 8192
+  },
+  "gateway": {
+    "port": 18789,
+    "bind": "0.0.0.0"
+  },
+  "tools": {
+    "ragEndpoint": "http://backend:5000/v1/chat/completions",
+    "agentEndpoint": "http://backend:5000/api/agents/run/",
+    "searxngEndpoint": "http://searxng:8080/search"
+  },
+  "skills": [
+    "./skills/research_rag_skill.md"
+  ]
+}

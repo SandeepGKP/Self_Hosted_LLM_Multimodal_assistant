@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librechat
+  namespace: {{ .Values.namespaces.agents }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: librechat
+  template:
+    metadata:
+      labels:
+        app: librechat
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.cpuNode.selector | nindent 8 }}
+      containers:
+        - name: librechat
+          image: {{ .Values.librechat.image }}
+          ports:
+            - containerPort: {{ .Values.librechat.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: librechat
+  namespace: {{ .Values.namespaces.agents }}
+spec:
+  selector:
+    app: librechat
+  ports:
+    - port: {{ .Values.librechat.port }}
+      targetPort: {{ .Values.librechat.port }}

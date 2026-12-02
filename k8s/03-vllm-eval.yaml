@@ -1,0 +1,55 @@
+# Optional Multi-GPU Tensor-Parallelism Evaluation Deployment (vLLM on CUDA 12.x)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-eval
+  namespace: ai-inference
+  labels:
+    app: vllm-eval
+spec:
+  replicas: 0  # Scale to 1 on multi-GPU upgrades for throughput evaluation
+  selector:
+    matchLabels:
+      app: vllm-eval
+  template:
+    metadata:
+      labels:
+        app: vllm-eval
+    spec:
+      runtimeClassName: nvidia
+      nodeSelector:
+        accelerator: nvidia-gpu
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:latest
+          args:
+            - "--model"
+            - "Qwen/Qwen2.5-7B-Instruct"
+            - "--tensor-parallel-size"
+            - "2"
+            - "--gpu-memory-utilization"
+            - "0.85"
+            - "--max-model-len"
+            - "8192"
+          ports:
+            - containerPort: 8000
+          resources:
+            limits:
+              nvidia.com/gpu: "2"
+              memory: "48Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm-eval
+  namespace: ai-inference
+spec:
+  selector:
+    app: vllm-eval
+  ports:
+    - port: 8001
+      targetPort: 8000

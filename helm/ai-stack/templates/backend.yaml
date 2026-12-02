@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-backend
+  namespace: {{ .Values.namespaces.agents }}
+  labels:
+    app: rag-backend
+    {{- include "ai-stack.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: rag-backend
+  template:
+    metadata:
+      labels:
+        app: rag-backend
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.cpuNode.selector | nindent 8 }}
+      containers:
+        - name: rag-backend
+          image: {{ .Values.backend.image }}
+          ports:
+            - containerPort: {{ .Values.backend.port }}
+          env:
+            - name: OLLAMA_BASE_URL
+              value: "http://ollama.{{ .Values.namespaces.inference }}.svc.cluster.local:11434"
+            - name: LLM_MODEL
+              value: {{ .Values.ollama.defaultModel | quote }}
+            - name: EMBEDDING_MODEL
+              value: {{ .Values.ollama.embeddingModel | quote }}
+            - name: RAG_FRAMEWORK
+              value: {{ .Values.backend.ragFramework | quote }}
+            - name: VECTOR_STORE_BACKEND
+              value: {{ .Values.backend.vectorStoreBackend | quote }}
+            - name: CHROMA_HOST
+              value: "chromadb.{{ .Values.namespaces.data }}.svc.cluster.local"
+            - name: SEARXNG_URL
+              value: "http://searxng.{{ .Values.namespaces.data }}.svc.cluster.local:8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-backend
+  namespace: {{ .Values.namespaces.agents }}
+spec:
+  selector:
+    app: rag-backend
+  ports:
+    - port: {{ .Values.backend.port }}
+      targetPort: {{ .Values.backend.port }}

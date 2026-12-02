@@ -1,0 +1,4 @@
+project-includes = ["research_assistant_fastapi", "scripts"]
+search-path = ["research_assistant_fastapi"]
+python-interpreter-path = "research_assistant_fastapi/.venv/Scripts/python.exe"
+site-package-path = ["research_assistant_fastapi/.venv/Lib/site-packages"]

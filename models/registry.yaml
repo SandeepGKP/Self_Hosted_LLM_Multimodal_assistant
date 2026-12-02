@@ -1,0 +1,45 @@
+# Version-controlled Open-Source Model Registry (GGUF / Ollama / vLLM)
+version: "1.0"
+policy: "open-source-only"
+
+models:
+  - name: qwen3-8b-q4km
+    family: qwen3
+    engine: ollama
+    tag: qwen3:8b-q4_K_M
+    quantization: GGUF-Q4_K_M
+    vram_estimate_gb: 5.8
+    context_length: 8192
+    use_case: primary-rag-and-tool-calling
+
+  - name: mistral-7b-q4km
+    family: mistral
+    engine: ollama
+    tag: mistral:7b-instruct-q4_K_M
+    quantization: GGUF-Q4_K_M
+    vram_estimate_gb: 4.9
+    context_length: 8192
+    use_case: low-latency-fallback
+
+  - name: llama31-8b-q8
+    family: llama
+    engine: ollama
+    tag: llama3.1:8b-instruct-q8_0
+    quantization: GGUF-Q8_0
+    vram_estimate_gb: 9.2
+    context_length: 8192
+    use_case: high-precision-verification
+
+  - name: bge-m3
+    family: embedding
+    engine: ollama
+    tag: bge-m3
+    dimension: 1024
+    vram_estimate_gb: 1.2
+    use_case: multilingual-dense-embeddings
+
+  - name: bge-reranker-v2-m3
+    family: reranker
+    engine: sentence-transformers
+    hf_id: BAAI/bge-reranker-v2-m3
+    use_case: cross-encoder-reranking

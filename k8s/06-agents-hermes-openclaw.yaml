@@ -1,0 +1,86 @@
+# Hermes (Nous Research) & OpenClaw run on CPU worker nodes and call Ollama/LiteLLM + Backend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-agent
+  namespace: ai-agents
+  labels:
+    app: hermes-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hermes-agent
+  template:
+    metadata:
+      labels:
+        app: hermes-agent
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: hermes-agent
+          image: python:3.11-slim
+          command: ["sh", "-c", "pip install --no-cache-dir hermes-agent httpx pyyaml && tail -f /dev/null"]
+          env:
+            - name: OPENAI_API_BASE
+              value: "http://litellm.ai-inference.svc.cluster.local:4000/v1"
+            - name: RAG_BACKEND_URL
+              value: "http://rag-backend.ai-agents.svc.cluster.local:5000"
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openclaw
+  namespace: ai-agents
+  labels:
+    app: openclaw
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openclaw
+  template:
+    metadata:
+      labels:
+        app: openclaw
+    spec:
+      nodeSelector:
+        workload-type: cpu-worker
+      containers:
+        - name: openclaw
+          image: node:20-alpine
+          command: ["sh", "-c", "tail -f /dev/null"]
+          ports:
+            - containerPort: 18789
+          env:
+            - name: LLM_API_BASE
+              value: "http://litellm.ai-inference.svc.cluster.local:4000/v1"
+            - name: RAG_API_BASE
+              value: "http://rag-backend.ai-agents.svc.cluster.local:5000/v1"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openclaw
+  namespace: ai-agents
+spec:
+  selector:
+    app: openclaw
+  ports:
+    - port: 18789
+      targetPort: 18789

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ai-stack
+description: Self-hosted open-source LLM inference (Ollama/vLLM), Hybrid RAG (ChromaDB/FAISS/SearXNG), Agentic AI (LangGraph/Hermes/OpenClaw), and LibreChat
+type: application
+version: 1.0.0
+appVersion: "2.0.0"

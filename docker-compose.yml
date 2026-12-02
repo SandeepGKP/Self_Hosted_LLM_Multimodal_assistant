@@ -1,0 +1,176 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sybyl-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./ollama:/workspace/ollama:ro
+    environment:
+      - OLLAMA_NUM_PARALLEL=1
+      - OLLAMA_MAX_LOADED_MODELS=2
+      - OLLAMA_KEEP_ALIVE=30m
+      - OLLAMA_FLASH_ATTENTION=1
+    # For NVIDIA GPU servers, run: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    container_name: sybyl-chromadb
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sybyl-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: research_assistant
+      POSTGRES_USER: sybyl
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sybyl_local_pg}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: sybyl-searxng
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8080/
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: sybyl-litellm
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./litellm/litellm_config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:-sk-local-oss-gateway}
+    depends_on:
+      - ollama
+
+  backend:
+    build:
+      context: ./research_assistant_fastapi
+      dockerfile: Dockerfile
+    container_name: sybyl-rag-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - faiss_data:/app/data/faiss
+      - hf_cache:/root/.cache/huggingface
+    environment:
+      - LLM_BACKEND=ollama
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - LITELLM_BASE_URL=http://litellm:4000
+      - LLM_MODEL=${LLM_MODEL:-qwen3:4b}
+      - EMBEDDING_BACKEND=ollama
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-bge-m3}
+      - VECTOR_STORE_BACKEND=dual
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - SEARXNG_ENABLED=true
+      - SEARXNG_URL=http://searxng:8080
+      - DATABASE_URL=postgresql+psycopg2://sybyl:${POSTGRES_PASSWORD:-sybyl_local_pg}@postgres:5432/research_assistant
+    depends_on:
+      - ollama
+      - chromadb
+      - postgres
+      - searxng
+
+  hermes-agent:
+    image: python:3.11-slim
+    container_name: sybyl-hermes-agent
+    restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./hermes:/app/hermes:ro
+    command: >
+      sh -c "pip install --no-cache-dir hermes-agent httpx pyyaml &&
+      python -c 'import time; print(\"Hermes agent worker ready -> http://litellm:4000/v1\"); time.sleep(10**9)'"
+    environment:
+      - OPENAI_API_BASE=http://litellm:4000/v1
+      - OPENAI_API_KEY=${LITELLM_MASTER_KEY:-sk-local-oss-gateway}
+    depends_on:
+      - litellm
+      - backend
+
+  openclaw:
+    image: node:20-alpine
+    container_name: sybyl-openclaw
+    restart: unless-stopped
+    working_dir: /app
+    ports:
+      - "18789:18789"
+    volumes:
+      - ./openclaw:/app/openclaw:ro
+    command: >
+      sh -c "echo 'OpenClaw gateway configured at /app/openclaw/openclaw.json -> http://litellm:4000/v1' && tail -f /dev/null"
+    depends_on:
+      - litellm
+      - backend
+
+  librechat-mongo:
+    image: mongo:7
+    container_name: sybyl-librechat-mongo
+    restart: unless-stopped
+    volumes:
+      - librechat_mongo:/data/db
+
+  librechat:
+    image: ghcr.io/danny-avila/librechat:latest
+    container_name: sybyl-librechat
+    restart: unless-stopped
+    ports:
+      - "3080:3080"
+    volumes:
+      - ./librechat/librechat.yaml:/app/librechat.yaml:ro
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3080
+      - MONGO_URI=mongodb://librechat-mongo:27017/LibreChat
+      - CONFIG_PATH=/app/librechat.yaml
+      - ALLOW_REGISTRATION=true
+    depends_on:
+      - librechat-mongo
+      - backend
+      - litellm
+      - searxng
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_BACKEND_URL: http://localhost:5000/
+    container_name: sybyl-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  ollama_models:
+  chroma_data:
+  faiss_data:
+  pg_data:
+  librechat_mongo:
+  hf_cache:

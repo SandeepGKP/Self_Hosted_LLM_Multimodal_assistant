@@ -1,0 +1,38 @@
+model_list:
+  - model_name: qwen3-8b
+    litellm_params:
+      model: ollama/qwen3:8b-q4_K_M
+      api_base: http://ollama:11434
+      num_ctx: 8192
+      temperature: 0.2
+
+  - model_name: mistral-7b
+    litellm_params:
+      model: ollama/mistral:7b-instruct-q4_K_M
+      api_base: http://ollama:11434
+      num_ctx: 8192
+      temperature: 0.2
+
+  - model_name: llama3.1-8b-q8
+    litellm_params:
+      model: ollama/llama3.1:8b-instruct-q8_0
+      api_base: http://ollama:11434
+      num_ctx: 8192
+      temperature: 0.1
+
+  - model_name: research-rag-agent
+    litellm_params:
+      model: openai/research-rag-agent
+      api_base: http://backend:5000/v1
+      api_key: local-open-source
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  timeout: 120
+  fallbacks:
+    - {"qwen3-8b": ["mistral-7b"]}
+
+general_settings:
+  master_key: ${LITELLM_MASTER_KEY:-sk-local-oss-gateway}
+  drop_params: true
